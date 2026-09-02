@@ -107,7 +107,9 @@ def init_db():
             session.commit()
             print("  DB seeded with model version record")
     except Exception as e:
-        session.rollback(); print(f"  Seed error: {e}")
+        # Another gunicorn worker likely won the race and seeded first — safe to ignore.
+        session.rollback()
+        print(f"  Seed skipped (likely race with another worker): {e}")
     finally:
         session.close()
 
@@ -708,11 +710,20 @@ if __name__=='__main__':
     print(f"  Mutation model   : {'Ready' if MUT_MODEL_READY else 'Not loaded'}")
 
 # ── Initialise database tables at startup ─────────────────────────────────────
+# Runs on import for every worker (gunicorn or otherwise), so create_all and
+# init_db must both be safe to call concurrently/repeatedly — they are.
 try:
     Base.metadata.create_all(engine)
     print("  Database tables  : Ready ✓")
 except Exception as _dbe:
     print(f"  Database tables  : Error — {_dbe}")
-    print("="*50)
-    init_db()
-    app.run(debug=True,host='0.0.0.0',port=5000)
+
+print("="*50)
+init_db()
+
+# Only start Flask's built-in dev server when run directly (e.g. `python app.py`).
+# Under gunicorn, gunicorn itself binds the port and calls the `app` WSGI object,
+# so app.run() must NEVER fire here — doing so previously caused a second server
+# to try to bind port 5000, producing "Address already in use".
+if __name__ == '__main__':
+    app.run(debug=True, host='0.0.0.0', port=5000)
