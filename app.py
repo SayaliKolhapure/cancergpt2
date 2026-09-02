@@ -29,8 +29,8 @@ if DATABASE_URL.startswith('postgres://'):
     DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
 
 # ── LLM API setup (Groq primary, Gemini fallback) ────────────────────────────
-GROQ_KEY      = os.environ.get('GROQ_API_KEY')
-GEMINI_KEY    = os.environ.get('GEMINI_API_KEY')
+GROQ_KEY      = (os.environ.get('GROQ_API_KEY') or '').strip() or None
+GEMINI_KEY    = (os.environ.get('GEMINI_API_KEY') or '').strip() or None
 LLM_READY     = bool(GROQ_KEY or GEMINI_KEY)
 LLM_PROVIDER  = 'groq' if GROQ_KEY else ('gemini' if GEMINI_KEY else None)
 if GROQ_KEY:
