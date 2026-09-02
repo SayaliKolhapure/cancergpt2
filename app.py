@@ -34,7 +34,7 @@ GEMINI_KEY    = (os.environ.get('GEMINI_API_KEY') or '').strip() or None
 LLM_READY     = bool(GROQ_KEY or GEMINI_KEY)
 LLM_PROVIDER  = 'groq' if GROQ_KEY else ('gemini' if GEMINI_KEY else None)
 if GROQ_KEY:
-    print(f"  LLM API    : Groq (llama-3.3-70b) ✓")
+    print(f"  LLM API    : Groq (gpt-oss-120b) ✓")
 elif GEMINI_KEY:
     print(f"  LLM API    : Gemini (free) ✓")
 else:
@@ -217,7 +217,7 @@ def call_llm(messages, system_prompt, max_tokens=900, temperature=0.35):
             resp = llm_requests.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
-                json={"model":"llama-3.3-70b-versatile",
+                json={"model":"openai/gpt-oss-120b",
                       "messages":[{"role":"system","content":system_prompt}]+messages,
                       "max_tokens":max_tokens,"temperature":temperature},
                 timeout=30)
@@ -230,12 +230,12 @@ def call_llm(messages, system_prompt, max_tokens=900, temperature=0.35):
         try:
             combined = system_prompt+"\n\n"+"\n".join(
                 [f"{'User' if m['role']=='user' else 'Assistant'}: {m['content']}" for m in messages])
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_KEY}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_KEY}"
             resp = llm_requests.post(url,json={"contents":[{"parts":[{"text":combined}]}],
                 "generationConfig":{"maxOutputTokens":max_tokens,"temperature":temperature}},timeout=30)
             resp.raise_for_status()
             d = resp.json()
-            return d['candidates'][0]['content']['parts'][0]['text'], 'gemini-2.0-flash', d.get('usageMetadata',{}).get('candidatesTokenCount',0)
+            return d['candidates'][0]['content']['parts'][0]['text'], 'gemini-2.5-flash', d.get('usageMetadata',{}).get('candidatesTokenCount',0)
         except Exception as e:
             print(f"  Gemini error: {e}")
     return None, None, 0
